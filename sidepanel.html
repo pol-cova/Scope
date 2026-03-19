@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scope</title>
+  <style>
+    /* ── Reset & Base ────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0d1117;
+      --surface:   #161b22;
+      --border:    #30363d;
+      --text:      #e6edf3;
+      --muted:     #7d8590;
+      --accent:    #58a6ff;
+      --accent-dim:#1f3551;
+      --danger:    #f85149;
+      --radius:    6px;
+      --font-mono: 'Menlo', 'Consolas', 'Monaco', monospace;
+      --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    /* ── Layout ──────────────────────────────────────────────────── */
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ── Header ──────────────────────────────────────────────────── */
+    #header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    #logo {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 600;
+      font-size: 13px;
+      color: var(--accent);
+      letter-spacing: 0.02em;
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    #logo svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    #source-select {
+      flex: 1;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 3px 6px;
+      font-size: 12px;
+      font-family: var(--font-sans);
+      cursor: pointer;
+      outline: none;
+      min-width: 0;
+    }
+
+    #source-select:focus {
+      border-color: var(--accent);
+    }
+
+    #open-tab-btn {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 11px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: color 0.15s, border-color 0.15s;
+    }
+
+    #open-tab-btn:hover {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    /* ── Query Bar ───────────────────────────────────────────────── */
+    #query-bar {
+      display: flex;
+      align-items: center;
+      padding: 6px 10px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    #query-label {
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-right: 8px;
+      flex-shrink: 0;
+    }
+
+    #query-text {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--accent);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* ── Content area ────────────────────────────────────────────── */
+    #content {
+      flex: 1;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Embedded iframe */
+    #frame-container {
+      width: 100%;
+      height: 100%;
+    }
+
+    #docs-frame {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #fff;
+    }
+
+    /* No-embed fallback */
+    #no-embed-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      padding: 32px 24px;
+      text-align: center;
+      gap: 16px;
+    }
+
+    #no-embed-icon {
+      font-size: 32px;
+      opacity: 0.4;
+    }
+
+    #no-embed-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    #no-embed-desc {
+      font-size: 12px;
+      color: var(--muted);
+      max-width: 200px;
+      line-height: 1.6;
+    }
+
+    #no-embed-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      background: var(--accent-dim);
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      border-radius: var(--radius);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.15s;
+    }
+
+    #no-embed-link:hover {
+      background: color-mix(in srgb, var(--accent) 20%, transparent);
+    }
+
+    #no-embed-query {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 2px 6px;
+      color: var(--accent);
+      max-width: 220px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* ── Idle / Welcome state ────────────────────────────────────── */
+    #idle-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      padding: 32px 24px;
+      text-align: center;
+      gap: 12px;
+    }
+
+    #idle-logo {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 52px;
+      height: 52px;
+      background: var(--accent-dim);
+      border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+      border-radius: 14px;
+      margin-bottom: 4px;
+    }
+
+    #idle-logo svg {
+      width: 28px;
+      height: 28px;
+    }
+
+    #idle-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+
+    #idle-subtitle {
+      font-size: 12px;
+      color: var(--muted);
+      max-width: 210px;
+      line-height: 1.7;
+    }
+
+    #idle-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+      text-align: left;
+      width: 100%;
+      max-width: 230px;
+    }
+
+    .idle-step {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .idle-step-num {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    /* ── Visibility helpers ───────────────────────────────────────── */
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="app">
+
+    <!-- ── Header ─────────────────────────────────────────────────── -->
+    <div id="header">
+      <span id="logo">
+        <!-- Scope crosshair icon -->
+        <svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="8" cy="8" r="5.5" stroke="#58a6ff" stroke-width="1.25"/>
+          <line x1="8" y1="1" x2="8" y2="5" stroke="#58a6ff" stroke-width="1.25" stroke-linecap="round"/>
+          <line x1="8" y1="11" x2="8" y2="15" stroke="#58a6ff" stroke-width="1.25" stroke-linecap="round"/>
+          <line x1="1" y1="8" x2="5" y2="8" stroke="#58a6ff" stroke-width="1.25" stroke-linecap="round"/>
+          <line x1="11" y1="8" x2="15" y2="8" stroke="#58a6ff" stroke-width="1.25" stroke-linecap="round"/>
+          <circle cx="8" cy="8" r="1.5" fill="#58a6ff"/>
+        </svg>
+        Scope
+      </span>
+
+      <select id="source-select" title="Documentation source">
+        <option value="devdocs">DevDocs</option>
+        <option value="mdn">MDN</option>
+        <option value="caniuse">Can I Use</option>
+        <option value="python">Python Docs</option>
+        <option value="cppreference">cppreference</option>
+      </select>
+
+      <button id="open-tab-btn" title="Open in new tab">
+        <svg width="11" height="11" viewBox="0 0 12 12" fill="none">
+          <path d="M5 2H2a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1V7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+          <path d="M8 1h3v3M11 1 6.5 5.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        tab
+      </button>
+    </div>
+
+    <!-- ── Query Bar (shown when active) ──────────────────────────── -->
+    <div id="query-bar" class="hidden">
+      <span id="query-label">lookup</span>
+      <span id="query-text"></span>
+    </div>
+
+    <!-- ── Content ────────────────────────────────────────────────── -->
+    <div id="content">
+
+      <!-- Idle / Welcome state -->
+      <div id="idle-container">
+        <div id="idle-logo">
+          <svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="14" cy="14" r="9" stroke="#58a6ff" stroke-width="2"/>
+            <line x1="14" y1="2" x2="14" y2="8" stroke="#58a6ff" stroke-width="2" stroke-linecap="round"/>
+            <line x1="14" y1="20" x2="14" y2="26" stroke="#58a6ff" stroke-width="2" stroke-linecap="round"/>
+            <line x1="2" y1="14" x2="8" y2="14" stroke="#58a6ff" stroke-width="2" stroke-linecap="round"/>
+            <line x1="20" y1="14" x2="26" y2="14" stroke="#58a6ff" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="14" cy="14" r="2.5" fill="#58a6ff"/>
+          </svg>
+        </div>
+        <div id="idle-title">Scope</div>
+        <div id="idle-subtitle">Instant documentation, right where you're working.</div>
+        <div id="idle-steps">
+          <div class="idle-step">
+            <span class="idle-step-num">1</span>
+            <span>Highlight any text on a webpage</span>
+          </div>
+          <div class="idle-step">
+            <span class="idle-step-num">2</span>
+            <span>Right-click → <strong style="color:var(--text)">Scope: Look up "…"</strong></span>
+          </div>
+          <div class="idle-step">
+            <span class="idle-step-num">3</span>
+            <span>Docs appear here instantly</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Embedded iframe (embeddable sources) -->
+      <div id="frame-container" class="hidden">
+        <iframe id="docs-frame" src="" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"></iframe>
+      </div>
+
+      <!-- No-embed fallback (MDN, cppreference, Can I Use) -->
+      <div id="no-embed-container" class="hidden">
+        <div id="no-embed-icon">🔗</div>
+        <div id="no-embed-title">Opens in a new tab</div>
+        <div id="no-embed-desc">
+          <span id="no-embed-source-name"></span> doesn't allow sidebar embedding. Click below to open.
+        </div>
+        <code id="no-embed-query"></code>
+        <a id="no-embed-link" href="#" target="_blank" rel="noopener">
+          Open in <span id="no-embed-link-source"></span>
+          <svg width="11" height="11" viewBox="0 0 12 12" fill="none">
+            <path d="M5 2H2a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1V7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+            <path d="M8 1h3v3M11 1 6.5 5.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </a>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /app -->
+
+  <script src="sidepanel.js"></script>
+</body>
+</html>
